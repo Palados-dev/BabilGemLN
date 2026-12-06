@@ -1,0 +1,42 @@
+## Build & Output Artifacts
+bin/
+obj/
+/dist/
+/releases/
+/BabilGemLN_Release/
+[Bb]uild/
+[Oo]ut/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.pdb
+
+## Portable Runtime, User Data & Heavy Dependencies (Root-anchored so src/**/Models is never ignored)
+/runtime/
+/models/
+/cache/
+/data/
+/config/
+/logs/
+/projects/
+/exports/
+/profiles/
+/BabelChrome/
+
+## Project, Database & Temp Files
+*.bdoc
+*.db
+*.db-wal
+*.db-shm
+*.tmp
+*.part
+*.log
+.DS_Store
+Thumbs.db
+
+## Test & Coverage Results
+TestResults/
+coverage/
+*.coverage

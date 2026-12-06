@@ -1,0 +1,1524 @@
+<Window x:Class="BabilDoc.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:BabilDoc.App.Controls"
+        Title="BabilGemLN"
+        Width="1400" Height="870"
+        MinWidth="1080" MinHeight="690"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource TextPrimary}"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        DragOver="Window_DragOver"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Loaded="Window_Loaded"
+        StateChanged="Window_StateChanged"
+        Closing="Window_Closing">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="RootWindowBorder" Background="{DynamicResource BgPrimary}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ==================== CUSTOM FLUENT DARK TITLEBAR ==================== -->
+            <Border Grid.Row="0" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="12,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Brand + Quick File & History Actions -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource AccentGradient}" Margin="0,0,10,0">
+                            <Path Data="{StaticResource IconSparkles}" Fill="#FFFFFF" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="BabilGemLN" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource BgElevated}" CornerRadius="4" Padding="6,2" Margin="7,0,14,0" VerticalAlignment="Center">
+                            <TextBlock Text="STUDIO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentSecondary}" />
+                        </Border>
+
+                        <Button Style="{StaticResource GhostIconButton}" Click="OpenDocumentButton_Click" ToolTip="Belge veya .bdoc Proje Aç (Ctrl+O)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconFolderOpen}" Fill="{DynamicResource TextPrimary}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="Aç" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SaveProjectBtn" Style="{StaticResource GhostIconButton}" Click="SaveProjectButton_Click" ToolTip="Projeyi .bdoc olarak kaydet (Ctrl+S)" IsEnabled="False">
+                            <Path Data="{StaticResource IconSave}" Fill="{DynamicResource TextPrimary}" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+
+                        <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                        <Button x:Name="UndoBtn" Style="{StaticResource GhostIconButton}" Click="UndoButton_Click" ToolTip="Geri Al (Ctrl+Z)" IsEnabled="False">
+                            <Path Data="{StaticResource IconUndo}" Fill="{DynamicResource TextPrimary}" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                        <Button x:Name="RedoBtn" Style="{StaticResource GhostIconButton}" Click="RedoButton_Click" ToolTip="İleri Al (Ctrl+Y)" IsEnabled="False">
+                            <Path Data="{StaticResource IconRedo}" Fill="{DynamicResource TextPrimary}" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Center: Segmented View Mode Switcher + Active Doc Pill -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="2">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ViewOriginalRadio" GroupName="ViewMode" Style="{StaticResource SegmentPillRadio}" Content="Orijinal" Click="ViewModeRadio_Click" />
+                                <RadioButton x:Name="ViewTranslatedRadio" GroupName="ViewMode" Style="{StaticResource SegmentPillRadio}" Content="Çeviri &amp; Editör" IsChecked="True" Click="ViewModeRadio_Click" />
+                                <RadioButton x:Name="ViewSplitRadio" GroupName="ViewMode" Style="{StaticResource SegmentPillRadio}" Content="Yan Yana" Click="ViewModeRadio_Click" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="ActiveDocTitleText" Text="Belge açık değil" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0" MaxWidth="250" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <!-- Right: Reading Mode, Export, Theme Cycle, Window Controls -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button x:Name="ReadingModeToggleBtn" Padding="10,5" Margin="0,0,6,0" Click="ToggleReadingMode_Click" IsEnabled="False" ToolTip="Okuma Modunu Aç / Kapat (F11 — Paneller gizlenir, fare kenara gelince açılır)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconBookOpen}" Fill="{DynamicResource AccentSecondary}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock x:Name="ReadingModeBtnLabel" Text="Okuma Modu" FontSize="12" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ExportPdfBtn" Style="{StaticResource GradientButton}" Padding="12,5" Margin="0,0,8,0" Click="ExportActiveDocument_Click" IsEnabled="False" ToolTip="PDF, Çift Dilli PDF, Word (.docx) veya EPUB 3 (.epub) olarak dışa aktar">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconExport}" Fill="#FFFFFF" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="Dışa Aktar" Foreground="#FFFFFF" FontSize="12" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource GhostIconButton}" Click="CycleThemeButton_Click" ToolTip="Temayı Değiştir (Aurora / OLED / Emerald / Light)" Margin="0,0,6,0">
+                            <Path Data="{StaticResource IconPalette}" Fill="{DynamicResource AccentSecondary}" Width="15" Height="15" Stretch="Uniform" />
+                        </Button>
+
+                        <Button Style="{StaticResource GhostIconButton}" Width="34" Height="30" Click="MinimizeWindow_Click" ToolTip="Simge Durumuna Küçült">
+                            <TextBlock Text="&#x2500;" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                        </Button>
+                        <Button Style="{StaticResource GhostIconButton}" Width="34" Height="30" Click="MaximizeWindow_Click" ToolTip="Ekranı Kapla / Geri Yükle">
+                            <TextBlock Text="&#x25A1;" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                        </Button>
+                        <Button Width="36" Height="30" Click="CloseWindow_Click" ToolTip="Kapat" Background="Transparent" BorderThickness="0" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="CloseBd" Background="Transparent" CornerRadius="6">
+                                        <TextBlock Text="&#x2715;" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="CloseBd" Property="Background" Value="#E11D48" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ==================== BODY: SIDEBAR RAIL + ANIMATED VIEW HOST ==================== -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="LeftNavRailCol" Width="68" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Icon Sidebar Rail -->
+                <Border x:Name="LeftNavRail" Grid.Column="0" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" Padding="0,10">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <RadioButton x:Name="NavEditorBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" IsChecked="True" Tag="editor" Click="NavRail_Click" ToolTip="Belge &amp; PDF Editörü">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconDocument}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Editör" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavLibraryBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="library" Click="NavRail_Click" ToolTip="Kaldığın Yerden Devam Et &amp; Kayıtlı Projeler">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconLibrary}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Kitaplık" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavBatchBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="batch" Click="NavRail_Click" ToolTip="Toplu Çeviri Kuyruğu (PDF, DOCX, PPTX, XLSX, ASS, SRT)">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconLayers}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Kuyruk" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavConvertBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="convert" Click="NavRail_Click" ToolTip="Format Dönüştürücü &amp; Boyut Küçültme (PDF ↔ Word ↔ EPUB, ASS ↔ SRT, XLSX ↔ CSV)">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconSwap}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Dönüştür" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavAssetsBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="assets" Click="NavRail_Click" ToolTip="PDF Varlık &amp; Görsel Ayıklayıcı">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconImage}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Varlıklar" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavSetupBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="setup" Click="NavRail_Click" ToolTip="Kurulum &amp; Model Merkezi">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconDownload}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Modeller" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavSettingsBtn" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="settings" Click="NavRail_Click" ToolTip="Sözlük, Tema &amp; Ayarlar">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconSettings}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Ayarlar" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <RadioButton x:Name="NavConsoleBtn" DockPanel.Dock="Bottom" VerticalAlignment="Bottom" GroupName="MainNav" Style="{StaticResource RailNavButton}" Tag="console" Click="NavRail_Click" ToolTip="Canlı Konsol &amp; Motor Testi">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconTerminal}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="19" Height="19" Stretch="Uniform" HorizontalAlignment="Center" />
+                                <TextBlock Text="Konsol" FontSize="9.5" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </DockPanel>
+                </Border>
+
+                <!-- Animated Main Content Host -->
+                <Grid Grid.Column="1" x:Name="ContentHost">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="ContentSlideTransform" Y="0" />
+                    </Grid.RenderTransform>
+
+                    <!-- ==================== VIEW 1: INTERACTIVE PDF & DOCUMENT STUDIO ==================== -->
+                    <Grid x:Name="EditorView" Visibility="Visible">
+                        <!-- Empty State Hero Dropzone + Recent Continue Reading Strip -->
+                        <ScrollViewer x:Name="EditorEmptyState" Visibility="Visible" VerticalScrollBarVisibility="Auto">
+                            <StackPanel MaxWidth="760" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,28">
+                                <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderGlow}"
+                                        BorderThickness="1" CornerRadius="16" Padding="38,30" Margin="0,0,0,18">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border Width="60" Height="60" CornerRadius="15" Background="{DynamicResource AccentGradient}" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                            <Path Data="{StaticResource IconDocument}" Fill="#FFFFFF" Width="30" Height="30" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="Belgenizi BabilGemLN'de Açın" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                                        <TextBlock Text="PDF, DOCX, PPTX, XLSX, ASS, SRT, VTT, MD veya .bdoc projesini buraya sürükleyip bırakın.&#x0a;Çevirileriniz otomatik kaydedilir; kaldığınız sayfadan tek tıkla okumaya devam edebilirsiniz."
+                                                   Foreground="{DynamicResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" FontSize="13" LineHeight="20" Margin="0,0,0,20" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Button Content="+ Belge veya Proje Seç" Style="{StaticResource GradientButton}" Padding="20,10" FontSize="13.5" Click="OpenDocumentButton_Click" Margin="0,0,10,0" />
+                                            <Button Content="Kitaplığı Aç" Padding="16,10" Click="JumpToLibrary_Click" Margin="0,0,10,0" />
+                                            <Button Content="Toplu Kuyruk" Padding="16,10" Click="JumpToBatch_Click" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="EmptyStateBrowserHint" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Quick Continue Reading Cards directly on Home Screen -->
+                                <Border x:Name="EmptyRecentProjectsCard" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="14" Padding="18,14" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock Text="Kaldığın Yerden Devam Et" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                                            <Button Content="Tüm Kitaplık →" Style="{StaticResource GhostIconButton}" FontSize="11.5" DockPanel.Dock="Right" Click="JumpToLibrary_Click" />
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding RecentProjects}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding LastOpenedLabel}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                                                </Grid>
+                                                                <Grid Margin="0,5,0,6">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Grid.Column="0" Text="{Binding PageProgressLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding TranslationBadge}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="14,0,0,0" VerticalAlignment="Center" />
+                                                                </Grid>
+                                                                <ProgressBar Value="{Binding ReadingProgressPercent, Mode=OneWay}" Maximum="100" Height="6" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Button Content="{Binding ResumeReadingLabel}" Style="{StaticResource GradientButton}" Padding="11,6" FontSize="11.5" Tag="{Binding}" Click="ResumeReadingProject_Click" Margin="0,0,6,0" />
+                                                                <Button Content="{Binding OpenProjectLabel}" Padding="10,6" FontSize="11.5" Tag="{Binding}" Click="ResumeEditorProject_Click" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Active Multi-Tab 3-Panel Document Studio -->
+                        <Grid x:Name="EditorWorkspaceGrid" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Multi-Document Open Tabs Strip -->
+                            <Border x:Name="TabsStripBorder" Grid.Row="0" Height="40" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,4">
+                                <DockPanel LastChildFill="True">
+                                    <Button DockPanel.Dock="Right" Content="+ Yeni Sekme" Style="{StaticResource GhostIconButton}" Padding="10,4" FontSize="11.5" Click="OpenDocumentButton_Click" Margin="6,0,0,0" />
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <ItemsControl ItemsSource="{Binding OpenDocuments}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,0,6,0" CornerRadius="7" Padding="10,4" Cursor="Hand"
+                                                            BorderThickness="1" MouseLeftButtonUp="DocumentTab_Click" Tag="{Binding}">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource BgInput}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource BgElevated}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Path Data="{StaticResource IconDocument}" Fill="{DynamicResource AccentSecondary}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" />
+                                                            <TextBlock Text="{Binding Title}" FontSize="12" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                            <Border Background="{DynamicResource BgSidebar}" CornerRadius="4" Padding="5,1" Margin="6,0,6,0">
+                                                                <TextBlock Text="{Binding PageCountBadge}" FontSize="10" Foreground="{DynamicResource TextSecondary}" />
+                                                            </Border>
+                                                            <Button Content="&#x2715;" Style="{StaticResource GhostIconButton}" Padding="4,1" FontSize="10" Tag="{Binding}" Click="CloseDocumentTab_Click" ToolTip="Sekmeyi Kapat" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- 3-Panel Studio Area (Left & Right panels seamlessly convert to auto-reveal drawers in Reading Mode) -->
+                            <Grid x:Name="StudioPanelsGrid" Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition x:Name="LeftPanelCol" Width="215" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition x:Name="RightPanelCol" Width="345" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Left Rail: Page Thumbnails & Page Elements -->
+                                <Border x:Name="LeftPanelBorder" Grid.Column="0" Panel.ZIndex="20"
+                                        Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0"
+                                        MouseEnter="LeftOverlayPanel_MouseEnter" MouseLeave="LeftOverlayPanel_MouseLeave">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+
+                                        <Border Grid.Row="0" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Margin="10,10,10,8" Padding="2">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <RadioButton Grid.Column="0" x:Name="LeftPagesTab" GroupName="LeftRail" Style="{StaticResource SegmentPillRadio}" Content="Sayfalar" IsChecked="True" Click="LeftRailTab_Click" />
+                                                <RadioButton Grid.Column="1" x:Name="LeftElementsTab" GroupName="LeftRail" Style="{StaticResource SegmentPillRadio}" Content="Elementler" Click="LeftRailTab_Click" />
+                                            </Grid>
+                                        </Border>
+
+                                        <ListBox Grid.Row="1" x:Name="ThumbnailsList" ItemsSource="{Binding PageThumbnails}"
+                                                 Background="Transparent" BorderThickness="0" Padding="8,2"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 SelectionChanged="ThumbnailsList_SelectionChanged">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                    <Setter Property="Padding" Value="4" />
+                                                    <Setter Property="Margin" Value="0,0,0,6" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border x:Name="Bd" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="6">
+                                                                    <ContentPresenter />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
+                                                                        <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevated}" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <Border Background="#FFFFFF" CornerRadius="4" Height="155" ClipToBounds="True" Margin="0,0,0,5">
+                                                            <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                                                        </Border>
+                                                        <DockPanel>
+                                                            <TextBlock Text="{Binding PageLabel}" FontSize="11.5" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding BadgeText}" FontSize="10.5" Foreground="{DynamicResource AccentSecondary}" HorizontalAlignment="Right" />
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+
+                                        <ListBox Grid.Row="1" x:Name="ElementsList" ItemsSource="{Binding CurrentPageElements}" Visibility="Collapsed"
+                                                 Background="Transparent" BorderThickness="0" Padding="8,2"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 SelectionChanged="ElementsList_SelectionChanged">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                    <Setter Property="Margin" Value="0,0,0,5" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border x:Name="Bd" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="8,6">
+                                                                    <ContentPresenter />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevated}" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding KindLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" />
+                                                        <TextBlock Text="{Binding PreviewText}" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" MaxHeight="34" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Center: PDF/Book Studio Canvas OR Dedicated Virtualized Subtitle Editor (.ass / .srt / .vtt) -->
+                                <Grid Grid.Column="1">
+                                    <Grid x:Name="PdfCanvasHostGrid">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+
+                                        <Border Grid.Row="0" x:Name="PdfiumHintBanner"
+                                            Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
+                                            Padding="14,6" Visibility="Collapsed">
+                                        <DockPanel LastChildFill="False">
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="Orijinal PDF ile birebir piksel görüntüleme için PDFium (18 MB) kurabilirsiniz." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <Button Content="PDFium Kur" Style="{StaticResource GradientButton}" Padding="10,3" FontSize="11" Click="QuickInstallPdfium_Click" />
+                                            </StackPanel>
+                                            <Button Content="&#x2715;" Style="{StaticResource GhostIconButton}" DockPanel.Dock="Right" Padding="6,2" FontSize="11" Click="DismissPdfiumHint_Click" ToolTip="Uyarıyı Gizle" />
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Grid Grid.Row="1">
+                                        <controls:DocumentCanvasControl x:Name="DocCanvas" />
+
+                                        <!-- Invisible Edge Hover Sensors (Active Only in Reading Mode to auto-reveal left/right panels) -->
+                                        <Border x:Name="LeftEdgeHoverSensor" HorizontalAlignment="Left" Width="18" Background="Transparent" Panel.ZIndex="15" Visibility="Collapsed"
+                                                MouseEnter="LeftEdgeSensor_MouseEnter" />
+                                        <Border x:Name="RightEdgeHoverSensor" HorizontalAlignment="Right" Width="18" Background="Transparent" Panel.ZIndex="15" Visibility="Collapsed"
+                                                MouseEnter="RightEdgeSensor_MouseEnter" />
+
+                                        <!-- Standard Editor Bottom Floating Dock (Theme-Aware for Light & Dark Themes!) -->
+                                        <Border x:Name="EditorBottomDock" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16"
+                                                Background="{DynamicResource BgFloatingDock}" BorderBrush="{DynamicResource BorderFloatingDock}" BorderThickness="1" CornerRadius="14" Padding="10,7">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource GhostIconButton}" Content="&lt;" Padding="8,4" Click="PrevPage_Click" ToolTip="Önceki Sayfa" />
+                                            <TextBlock x:Name="PageCounterText" Text="Sayfa 1 / 1" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
+                                            <Button Style="{StaticResource GhostIconButton}" Content="&gt;" Padding="8,4" Click="NextPage_Click" ToolTip="Sonraki Sayfa" />
+
+                                            <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="8,0" />
+
+                                            <Button Style="{StaticResource GhostIconButton}" Content="-" Padding="8,4" Click="ZoomOut_Click" ToolTip="Uzaklaştır" />
+                                            <TextBlock x:Name="ZoomPercentText" Text="100%" FontSize="12" VerticalAlignment="Center" Margin="4,0" MinWidth="42" TextAlignment="Center" />
+                                            <Button Style="{StaticResource GhostIconButton}" Content="+" Padding="8,4" Click="ZoomIn_Click" ToolTip="Yakınlaştır" />
+                                            <Button Style="{StaticResource GhostIconButton}" Content="Sığdır" Padding="8,4" FontSize="11.5" Click="ZoomFit_Click" />
+
+                                            <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="8,0" />
+
+                                            <Border Background="{DynamicResource BgInput}" CornerRadius="7" Padding="2" Margin="0,0,8,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="ToolSelectRadio" GroupName="CanvasTool" Style="{StaticResource SegmentPillRadio}" IsChecked="True" Click="CanvasTool_Click" ToolTip="Metin ve Görsel Seç / Taşı / Düzenle">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Path Data="{StaticResource IconCursor}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" />
+                                                            <TextBlock Text="Seç" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                        </StackPanel>
+                                                    </RadioButton>
+                                                    <RadioButton x:Name="ToolInpaintRadio" GroupName="CanvasTool" Style="{StaticResource SegmentPillRadio}" Click="CanvasTool_Click" ToolTip="Sayfada Manuel Alan Seçip Temizle / Inpaint Uygula">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Path Data="{StaticResource IconEraser}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" />
+                                                            <TextBlock Text="Alan Inpaint" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                        </StackPanel>
+                                                    </RadioButton>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                                            <!-- Toggleable PDF Dark / UI-Sync Mode + Quick Ink Swatches -->
+                                            <ToggleButton x:Name="EditorUiPaperToggle" Padding="8,4" Margin="0,0,5,0" Click="TogglePdfUiDarkMode_Click" ToolTip="PDF Sayfalarını Program Temasına (Karanlık / Açık UI) Göre Renklendir">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Data="{StaticResource IconMoon}" Fill="{DynamicResource AccentSecondary}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,4,0" />
+                                                    <TextBlock Text="UI Uyumu" FontSize="11" />
+                                                </StackPanel>
+                                            </ToggleButton>
+                                            <Button Width="16" Height="16" Padding="0" Margin="0,0,3,0" Background="{DynamicResource AccentGradient}" BorderBrush="{DynamicResource BorderGlow}" Tag="" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Otomatik (Temaya Uygun)" />
+                                            <Button Width="16" Height="16" Padding="0" Margin="0,0,3,0" Background="#F1F5F9" BorderBrush="#94A3B8" Tag="#F1F5F9" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Yumuşak Beyaz" />
+                                            <Button Width="16" Height="16" Padding="0" Margin="0,0,3,0" Background="#FDE68A" BorderBrush="#B49B72" Tag="#FDE68A" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Sıcak Krem" />
+                                            <Button Width="16" Height="16" Padding="0" Margin="0,0,6,0" Background="#111111" BorderBrush="#64748B" Tag="#111111" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Siyah" />
+
+                                            <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                                            <Button x:Name="TranslateCurrentPageBtn" Content="Bu Sayfayı Çevir" Padding="9,5" FontSize="11.5" Click="TranslateCurrentPage_Click" Margin="0,0,6,0" />
+                                            <Button x:Name="TranslateWholeDocBtn" Style="{StaticResource GradientButton}" Padding="11,5" FontSize="11.5" Click="TranslateWholeDocument_Click">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Data="{StaticResource IconSparkles}" Fill="#FFFFFF" Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" />
+                                                    <TextBlock Text="Tüm Belgeyi Çevir" Foreground="#FFFFFF" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+
+                                        <!-- Dedicated Reading Mode Floating HUD (Theme-Aware, Supports Full Turkish & Click-to-Translate + UI Dark Sync + Ink Color) -->
+                                        <Border x:Name="ReadingBottomHud" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed" Panel.ZIndex="12"
+                                                Background="{DynamicResource BgFloatingDock}" BorderBrush="{DynamicResource BorderFloatingDock}" BorderThickness="1" CornerRadius="16" Padding="11,7">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource GhostIconButton}" Content="&lt;" Padding="6,4" Click="PrevPage_Click" ToolTip="Önceki Sayfa" />
+                                                <TextBlock x:Name="ReadingPageCounterText" Text="Sayfa 1 / 1" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="5,0" />
+                                                <Button Style="{StaticResource GhostIconButton}" Content="&gt;" Padding="6,4" Click="NextPage_Click" ToolTip="Sonraki Sayfa" />
+
+                                                <TextBlock x:Name="ReadingPreTranslateBadge" Text="" FontSize="10.5" Foreground="{DynamicResource StatusGreen}" VerticalAlignment="Center" Margin="6,0,2,0" />
+
+                                                <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                                                <!-- Reading Translation Mode Toggle: Full Translation vs Click-to-Translate -->
+                                                <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="2">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <RadioButton x:Name="ReadingFullTrRadio" GroupName="ReadingSubMode" Style="{StaticResource SegmentPillRadio}" Content="Tam Çeviri" IsChecked="True" Padding="9,4" FontSize="11" Click="ReadingSubModeRadio_Click" ToolTip="Tüm sayfayı doğrudan hedef dilde okuyun (orijinale göz atmak için paragrafa tıklayın)" />
+                                                        <RadioButton x:Name="ReadingClickTrRadio" GroupName="ReadingSubMode" Style="{StaticResource SegmentPillRadio}" Content="Tıklayınca Çevir" Padding="9,4" FontSize="11" Click="ReadingSubModeRadio_Click" ToolTip="Orijinal dilde okuyun, anlamadığınız paragrafa tıklayınca anında çeviri açılsın" />
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                                                <!-- Quick Reading Font Size -->
+                                                <Button Style="{StaticResource GhostIconButton}" Content="A-" Padding="6,4" FontSize="11" FontWeight="Bold" Click="ReadingFontDown_Click" ToolTip="Okuma Fontunu Küçült" />
+                                                <Button Style="{StaticResource GhostIconButton}" Content="A+" Padding="6,4" FontSize="11" FontWeight="Bold" Click="ReadingFontUp_Click" ToolTip="Okuma Fontunu Büyüt" />
+
+                                                <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                                                <!-- PDF Paper Theme: UI-Synced Dark/Light + White / Sepia / Night -->
+                                                <ToggleButton x:Name="ReadingUiPaperToggle" Padding="7,4" Margin="0,0,5,0" Click="TogglePdfUiDarkMode_Click" ToolTip="PDF Sayfa Rengini Program Temasına (Karanlık/Açık UI) Uydur">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Data="{StaticResource IconMoon}" Fill="{DynamicResource AccentSecondary}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0" />
+                                                        <TextBlock Text="UI Uyumu" FontSize="10.5" />
+                                                    </StackPanel>
+                                                </ToggleButton>
+                                                <Button Width="17" Height="17" Padding="0" Margin="0,0,3,0" Background="#FFFFFF" BorderBrush="#94A3B8" Tag="white" Click="ReadingPaperTheme_Click" ToolTip="Beyaz Kağıt" />
+                                                <Button Width="17" Height="17" Padding="0" Margin="0,0,3,0" Background="#F6EFE0" BorderBrush="#B49B72" Tag="sepia" Click="ReadingPaperTheme_Click" ToolTip="Sepya (Kitap Kağıdı)" />
+                                                <Button Width="17" Height="17" Padding="0" Margin="0,0,6,0" Background="#141822" BorderBrush="#64748B" Tag="night" Click="ReadingPaperTheme_Click" ToolTip="Gece Kağıdı" />
+
+                                                <!-- Bottom-Bar Reading Ink Color Swatches -->
+                                                <TextBlock Text="Yazı:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="2,0,4,0" />
+                                                <Button Width="15" Height="15" Padding="0" Margin="0,0,3,0" Background="{DynamicResource AccentGradient}" BorderBrush="{DynamicResource BorderGlow}" Tag="" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Otomatik" />
+                                                <Button Width="15" Height="15" Padding="0" Margin="0,0,3,0" Background="#F1F5F9" BorderBrush="#94A3B8" Tag="#F1F5F9" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Beyaz" />
+                                                <Button Width="15" Height="15" Padding="0" Margin="0,0,3,0" Background="#FDE68A" BorderBrush="#B49B72" Tag="#FDE68A" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Krem" />
+                                                <Button Width="15" Height="15" Padding="0" Margin="0,0,3,0" Background="#BAE6FD" BorderBrush="#38BDF8" Tag="#BAE6FD" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Buz Mavi" />
+                                                <Button Width="15" Height="15" Padding="0" Margin="0,0,6,0" Background="#111111" BorderBrush="#64748B" Tag="#111111" Click="BottomInkColor_Click" ToolTip="Yazı Rengi: Siyah" />
+
+                                                <Button Style="{StaticResource GhostIconButton}" Content="-" Padding="5,4" Click="ZoomOut_Click" ToolTip="Uzaklaştır" />
+                                                <Button Style="{StaticResource GhostIconButton}" Content="+" Padding="5,4" Click="ZoomIn_Click" ToolTip="Yakınlaştır" />
+                                                <Button Style="{StaticResource GhostIconButton}" Content="Sığdır" Padding="6,4" FontSize="10.5" Click="ZoomFit_Click" />
+
+                                                <Border Width="1" Height="18" Background="{DynamicResource BorderSubtle}" Margin="6,0" />
+
+                                                <Button Content="Çık" Style="{StaticResource GradientButton}" Padding="10,4" FontSize="11" Click="ToggleReadingMode_Click" ToolTip="Okuma Modundan Çık (ESC)" />
+                                            </StackPanel>
+                                        </Border>
+                                        </Grid>
+                                    </Grid>
+
+                                    <!-- Dedicated Virtualized Subtitle Studio (.ass / .ssa / .srt / .vtt) -->
+                                    <Grid x:Name="SubtitleEditorPanel" Visibility="Collapsed" Background="{DynamicResource DeskBackdrop}">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <!-- Subtitle Toolbar -->
+                                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="14,10">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <DockPanel Grid.Row="0" LastChildFill="False">
+                                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                                        <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource AccentPrimary}" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,10,0">
+                                                            <TextBlock x:Name="SubtitleFormatBadge" Text="ASS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentSecondary}" />
+                                                        </Border>
+                                                        <TextBlock x:Name="SubtitleStatsLabel" Text="0 / 0 satır çevrildi" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                                        <TextBox x:Name="SubtitleSearchBox" Width="210" Padding="8,5" FontSize="11.5" TextChanged="SubtitleFilter_Changed" ToolTip="Altyazı satırlarında ara..." />
+                                                        <CheckBox x:Name="SubtitleOnlyUntranslatedCheck" Content="Sadece çevrilmemiş" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11.5" Checked="SubtitleFilter_Changed" Unchecked="SubtitleFilter_Changed" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                                        <Button x:Name="TranslateSelectedSubtitleBtn" Content="Seçiliyi Çevir" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Click="TranslateSelectedSubtitle_Click" />
+                                                        <Button x:Name="CancelSubtitleTranslateBtn" Content="Durdur" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Visibility="Collapsed" Click="CancelSubtitleTranslate_Click" />
+                                                        <Button x:Name="TranslateAllSubtitlesBtn" Style="{StaticResource GradientButton}" Padding="12,5" FontSize="11.5" Margin="0,0,6,0" Click="TranslateAllSubtitles_Click">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Path Data="{StaticResource IconSparkles}" Fill="#FFFFFF" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" />
+                                                                <TextBlock Text="Tüm Altyazıyı Çevir" Foreground="#FFFFFF" FontWeight="SemiBold" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Content="Dışa Aktar" Padding="10,5" FontSize="11.5" Click="ExportActiveDocument_Click" />
+                                                    </StackPanel>
+                                                </DockPanel>
+
+                                                <ProgressBar Grid.Row="1" x:Name="SubtitleTranslateProgress" Height="4" Maximum="100" Margin="0,8,0,0" Visibility="Collapsed" />
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- Table Column Headers -->
+                                        <Border Grid.Row="1" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="14,7">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="46" />
+                                                    <ColumnDefinition Width="155" />
+                                                    <ColumnDefinition Width="92" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="34" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="#" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                                <TextBlock Grid.Column="1" Text="Zamanlama" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                                <TextBlock Grid.Column="2" Text="Stil" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                                <TextBlock Grid.Column="3" Text="Orijinal Diyalog" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                                <TextBlock Grid.Column="5" Text="Çeviri" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentSecondary}" />
+                                                <TextBlock Grid.Column="6" Text="Durum" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- High-Speed Virtualized Cue List -->
+                                        <ListBox Grid.Row="2" x:Name="SubtitleCueListBox"
+                                                 ItemsSource="{Binding FilteredSubtitleCues}"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 SelectionMode="Extended"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 VirtualizingPanel.IsVirtualizing="True"
+                                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                                 SelectionChanged="SubtitleCueListBox_SelectionChanged"
+                                                 Padding="8,6">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                    <Setter Property="Padding" Value="0" />
+                                                    <Setter Property="Margin" Value="0,0,0,4" />
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border x:Name="RowCard" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10,7">
+                                                                    <ContentPresenter />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="RowCard" Property="Background" Value="{DynamicResource BgElevated}" />
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="RowCard" Property="Background" Value="{DynamicResource BgElevated}" />
+                                                                        <Setter TargetName="RowCard" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="42" />
+                                                            <ColumnDefinition Width="155" />
+                                                            <ColumnDefinition Width="92" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="12" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="30" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding Index}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Timing}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                        <Border Grid.Column="2" Background="{DynamicResource BgInput}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="84">
+                                                            <TextBlock Text="{Binding StyleLabel}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="3" Text="{Binding OriginalSingleLine}" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="5" Text="{Binding TranslatedSingleLine}" FontSize="12" Foreground="{DynamicResource AccentSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="6" Text="{Binding StatusBadge}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentSuccess}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+
+                                        <!-- Bottom Selected Cue Live Editor -->
+                                        <Border Grid.Row="3" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="14,10">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                                                    <TextBlock x:Name="SubtitleSelectedMetaText" DockPanel.Dock="Left" Text="Düzenlemek için listeden bir altyazı satırı seçin" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                                        <Button x:Name="SubtitleRetranslateCueBtn" Content="Bu Satırı Çevir" Padding="9,4" FontSize="11" Margin="0,0,6,0" IsEnabled="False" Click="SubtitleRetranslateCue_Click" />
+                                                        <Button x:Name="SubtitleRevertCueBtn" Content="Orijinale Dön" Padding="9,4" FontSize="11" IsEnabled="False" Click="SubtitleRevertCue_Click" />
+                                                    </StackPanel>
+                                                </DockPanel>
+
+                                                <Grid Grid.Row="1">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="12" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="Orijinal Metin" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                                        <TextBox x:Name="SubtitleCueOrigBox" IsReadOnly="True" TextWrapping="Wrap" Height="56" VerticalScrollBarVisibility="Auto" Opacity="0.85" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="Çeviri (Canlı Düzenle • Etiketler Otomatik Korunur)" FontSize="10.5" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,3" />
+                                                        <TextBox x:Name="SubtitleCueTransBox" AcceptsReturn="True" TextWrapping="Wrap" Height="56" VerticalScrollBarVisibility="Auto" IsEnabled="False" TextChanged="SubtitleCueTransBox_TextChanged" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </Grid>
+
+                                <!-- Right Panel: Engine Bar + 3-Scope Typography Studio + Selected Block/Image + Polished History -->
+                                <Border x:Name="RightPanelBorder" Grid.Column="2" Panel.ZIndex="20"
+                                        Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1,0,0,0"
+                                        MouseEnter="RightOverlayPanel_MouseEnter" MouseLeave="RightOverlayPanel_MouseLeave">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                                        <StackPanel>
+                                            <!-- 1. Active Engine & Language Bar -->
+                                            <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                                                <StackPanel>
+                                                    <TextBlock Text="Aktif Çeviri Motoru &amp; Diller" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,8" />
+                                                    <ComboBox x:Name="EditorEngineCombo" DisplayMemberPath="DisplayName" SelectedValuePath="Key" Margin="0,0,0,8" SelectionChanged="EditorQuickConfig_Changed" />
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="8" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <ComboBox Grid.Column="0" x:Name="EditorSrcLangCombo" DisplayMemberPath="Display" SelectedValuePath="Code" SelectionChanged="EditorQuickConfig_Changed" />
+                                                        <ComboBox Grid.Column="2" x:Name="EditorTgtLangCombo" DisplayMemberPath="Display" SelectedValuePath="Code" SelectionChanged="EditorQuickConfig_Changed" />
+                                                    </Grid>
+                                                    <ProgressBar x:Name="EditorTranslateProgress" Height="5" Maximum="100" Margin="0,9,0,0" Visibility="Collapsed" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- 2. 3-Scope Typography & Flow Control (Always Accessible for PDF/Book!) -->
+                                            <Border x:Name="TypographyControlCard" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="Tipografi ve Akış Kontrolü" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Content="Yeniden Akıt" Padding="9,3" FontSize="11" Click="ReflowDocumentButton_Click" ToolTip="Paragrafları orijinal boşluklarına göre yeniden yerleştirir, taşarsa yeni devam sayfası açar" />
+                                                    </Grid>
+
+                                                    <!-- Scope Pill: Selected Block / Current Page / Whole Document -->
+                                                    <Border Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="2" Margin="0,0,0,10">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <RadioButton Grid.Column="0" x:Name="ScopeBlockRadio" GroupName="TypoScope" Style="{StaticResource SegmentPillRadio}" Content="Seçili Blok" Padding="6,4" FontSize="11" />
+                                                            <RadioButton Grid.Column="1" x:Name="ScopePageRadio" GroupName="TypoScope" Style="{StaticResource SegmentPillRadio}" Content="Bu Sayfa" Padding="6,4" FontSize="11" />
+                                                            <RadioButton Grid.Column="2" x:Name="ScopeDocRadio" GroupName="TypoScope" Style="{StaticResource SegmentPillRadio}" Content="Tüm Belge" IsChecked="True" Padding="6,4" FontSize="11" />
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <TextBlock Text="Yazı Tipi (Font)" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                                    <ComboBox x:Name="InspectorFontCombo" Margin="0,0,0,10" SelectionChanged="InspectorFont_Changed" />
+
+                                                    <!-- Font Size & Line Height Steppers -->
+                                                    <Grid Margin="0,0,0,10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="Font Boyutu" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Button Grid.Column="0" Content="-" Width="28" Padding="0,4" Click="FontSizeDown_Click" />
+                                                                <TextBlock Grid.Column="1" x:Name="InspectorFontSizeLabel" Text="11.0 pt" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12" />
+                                                                <Button Grid.Column="2" Content="+" Width="28" Padding="0,4" Click="FontSizeUp_Click" />
+                                                            </Grid>
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="2">
+                                                            <TextBlock Text="Satır Aralığı" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Button Grid.Column="0" Content="-" Width="28" Padding="0,4" Click="LineHeightDown_Click" />
+                                                                <TextBlock Grid.Column="1" x:Name="InspectorLineHeightLabel" Text="1.50x" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12" />
+                                                                <Button Grid.Column="2" Content="+" Width="28" Padding="0,4" Click="LineHeightUp_Click" />
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <!-- Bold / Italic / Alignment / Color Swatches -->
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Button Grid.Column="0" x:Name="BoldToggleBtn" Content="B" FontWeight="Bold" Width="30" Padding="0,4" Margin="0,0,5,0" Click="ToggleBold_Click" />
+                                                        <Button Grid.Column="1" x:Name="ItalicToggleBtn" Content="I" FontStyle="Italic" Width="30" Padding="0,4" Margin="0,0,8,0" Click="ToggleItalic_Click" />
+                                                        <ComboBox Grid.Column="2" x:Name="InspectorAlignCombo" SelectionChanged="InspectorAlign_Changed" Margin="0,0,8,0">
+                                                            <ComboBoxItem Content="Sol" Tag="Left" />
+                                                            <ComboBoxItem Content="Orta" Tag="Center" />
+                                                            <ComboBoxItem Content="Sağ" Tag="Right" />
+                                                        </ComboBox>
+                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Width="18" Height="18" Padding="0" Background="#111111" BorderBrush="#94A3B8" Tag="#111111" Click="TextColorSwatch_Click" Margin="0,0,3,0" />
+                                                            <Button Width="18" Height="18" Padding="0" Background="#1D4ED8" BorderBrush="#94A3B8" Tag="#1D4ED8" Click="TextColorSwatch_Click" Margin="0,0,3,0" />
+                                                            <Button Width="18" Height="18" Padding="0" Background="#B91C1C" BorderBrush="#94A3B8" Tag="#B91C1C" Click="TextColorSwatch_Click" Margin="0,0,3,0" />
+                                                            <Button Width="18" Height="18" Padding="0" Background="#047857" BorderBrush="#94A3B8" Tag="#047857" Click="TextColorSwatch_Click" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <!-- Dual PDF Layout & Translation Technique Selector -->
+                                                    <Border Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="9,8" Margin="0,2,0,0">
+                                                        <StackPanel>
+                                                            <TextBlock Text="PDF Çeviri ve Yerleşim Tekniği" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,6" />
+                                                            <RadioButton x:Name="ModeFlowBookRadio" GroupName="PdfLayoutMode" IsChecked="True" Click="PdfLayoutModeRadio_Click" Margin="0,0,0,5">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="Akışlı Kitap (DOCX / EPUB → Temiz PDF)" FontSize="11.5" FontWeight="SemiBold" />
+                                                                    <TextBlock Text="Tek tip font, taşmada otomatik sayfa, üst üste binme sıfır" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
+                                                                </StackPanel>
+                                                            </RadioButton>
+                                                            <RadioButton x:Name="ModeCoordinateRadio" GroupName="PdfLayoutMode" Click="PdfLayoutModeRadio_Click">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="Koordinat / Sabit Kutu (Font Sığdırma)" FontSize="11.5" FontWeight="SemiBold" />
+                                                                    <TextBlock Text="Orijinal sayfa düzenini korur, sığmayan metni kutu içinde küçültür" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
+                                                                </StackPanel>
+                                                            </RadioButton>
+                                                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,7" />
+                                                            <CheckBox x:Name="EditorCompressionCheck" Content="Dışa aktarımda boyutu küçült (PNG → JPG + Sıkıştırma)" FontSize="11" Checked="ExportCompressionCheck_Changed" Unchecked="ExportCompressionCheck_Changed" ToolTip="Kapalıysa orijinal kayıpsız kalite korunur; açılırsa görseller JPG'ye dönüştürülüp PDF sıkıştırılır" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- 3. Selected Text Block Live Editor -->
+                                            <Border x:Name="TextBlockInspectorCard" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource AccentPrimary}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12" Visibility="Collapsed">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="Seçili Metin Bloğu" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Content="Yeniden Çevir" Padding="9,4" FontSize="11" Click="RetranslateSelectedBlock_Click" />
+                                                    </Grid>
+
+                                                    <TextBlock Text="Orijinal Metin" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="InspectorOrigTextBox" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="74" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" Opacity="0.82" />
+
+                                                    <TextBlock Text="Çevrilmiş Metin (Canlı Düzenle)" FontSize="11" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="InspectorTransTextBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="140" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" TextChanged="InspectorTransText_Changed" />
+
+                                                    <CheckBox x:Name="InspectorTransparentBgCheck" Content="Şeffaf Arka Plan (Maskesiz)" Margin="0,0,0,8" Checked="InspectorTransparentBg_Changed" Unchecked="InspectorTransparentBg_Changed" />
+                                                    <Button Content="Bu Bloğu İlk Haline Döndür" Click="RevertSelectedBlock_Click" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- 4. Selected Embedded Image Inspector -->
+                                            <Border x:Name="ImageInspectorCard" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource AccentSecondary}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12" Visibility="Collapsed">
+                                                <StackPanel>
+                                                    <TextBlock Text="Seçili Gömülü Görsel" FontSize="13" FontWeight="Bold" Margin="0,0,0,8" />
+                                                    <Border Background="{DynamicResource BgInput}" CornerRadius="8" Height="145" Padding="6" Margin="0,0,0,8">
+                                                        <Image x:Name="InspectorImagePreview" Stretch="Uniform" />
+                                                    </Border>
+                                                    <TextBlock x:Name="InspectorImageMeta" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,10" TextWrapping="Wrap" />
+                                                    <Button Content="PNG Olarak Ayıkla / Kaydet" Style="{StaticResource GradientButton}" Click="ExtractSelectedImage_Click" Margin="0,0,0,6" />
+                                                    <Button Content="Başka Görselle Değiştir..." Click="ReplaceSelectedImage_Click" Margin="0,0,0,6" />
+                                                    <Button Content="Orijinal Görsele Dön" Click="RevertSelectedImage_Click" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- 5. Polished Snapshots & History Card -->
+                                            <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="Anlık Görüntüler &amp; Geçmiş" FontSize="12.5" FontWeight="Bold" />
+                                                            <TextBlock Text="İstediğiniz ana tek tıkla geri dönün" FontSize="10.5" Foreground="{DynamicResource TextMuted}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Content="+ Kaydet" Style="{StaticResource GradientButton}" Padding="10,4" FontSize="11" VerticalAlignment="Center" Click="TakeSnapshot_Click" />
+                                                    </Grid>
+
+                                                    <ItemsControl ItemsSource="{Binding ProjectSnapshots}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Ellipse Grid.Column="0" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,9,0">
+                                                                            <Ellipse.Style>
+                                                                                <Style TargetType="Ellipse">
+                                                                                    <Setter Property="Fill" Value="{DynamicResource AccentSecondary}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsInitial}" Value="True">
+                                                                                            <Setter Property="Fill" Value="{DynamicResource StatusAmber}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Ellipse.Style>
+                                                                        </Ellipse>
+                                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                            <TextBlock Text="{Binding TimeLabel}" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0" />
+                                                                        </StackPanel>
+                                                                        <Button Grid.Column="2" Content="{Binding RestoreButtonLabel}" Padding="10,4" FontSize="11" VerticalAlignment="Center" Tag="{Binding Id}" Click="RestoreSnapshotButton_Click" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ==================== VIEW 1B: LIBRARY & CONTINUE READING ==================== -->
+                    <Grid x:Name="LibraryView" Visibility="Collapsed" Margin="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="Kitaplık — Kaldığın Yerden Devam Et" FontSize="17" FontWeight="Bold" />
+                                    <TextBlock Text="Açtığınız tüm belgeler, çeviriler ve okuduğunuz son sayfa otomatik olarak saklanır." FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button Content="+ Yeni Belge / Proje Aç" Style="{StaticResource GradientButton}" DockPanel.Dock="Right" Padding="14,7" Click="OpenDocumentButton_Click" />
+                            </DockPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding RecentProjects}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="18,14" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                                                    <Grid Margin="0,0,0,6">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding LastOpenedLabel}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                                    </Grid>
+                                                    <Grid Margin="0,0,0,7">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding PageProgressLabel}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding TranslationBadge}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <ProgressBar Value="{Binding ReadingProgressPercent, Mode=OneWay}" Maximum="100" Height="8" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="{Binding ResumeReadingLabel}" Style="{StaticResource GradientButton}" Padding="14,8" FontSize="12" Tag="{Binding}" Click="ResumeReadingProject_Click" Margin="0,0,8,0" />
+                                                    <Button Content="{Binding OpenProjectLabel}" Padding="12,8" FontSize="12" Tag="{Binding}" Click="ResumeEditorProject_Click" Margin="0,0,6,0" />
+                                                    <Button Content="&#x2715;" Style="{StaticResource GhostIconButton}" Padding="8,6" FontSize="11" Tag="{Binding}" Click="RemoveRecentProject_Click" ToolTip="Listeden Kaldır" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ==================== VIEW 2: BATCH TRANSLATION QUEUE ==================== -->
+                    <Grid x:Name="BatchView" Visibility="Collapsed" Margin="18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.1*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="1.1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <Button Content="+ Dosya Ekle" Style="{StaticResource GradientButton}" Click="AddFilesButton_Click" Margin="0,0,8,0" />
+                                        <Button Content="Stüdyoda Aç" Click="OpenQueueSelectionInStudio_Click" Margin="0,0,8,0" />
+                                        <Button Content="Seçiliyi Sil" Click="RemoveSelectedFileButton_Click" Margin="0,0,8,0" />
+                                        <Button Content="Temizle" Click="ClearQueueButton_Click" />
+                                    </StackPanel>
+                                    <Button Content="Çıktı Klasörünü Aç" DockPanel.Dock="Right" Click="OpenExportsButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <DataGrid Grid.Row="1" x:Name="QueueGrid" ItemsSource="{Binding QueueItems}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Dosya" Binding="{Binding FileName}" Width="2*" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Tür" Binding="{Binding Extension}" Width="75" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Durum" Binding="{Binding Status}" Width="1.4*" IsReadOnly="True" />
+                                    <DataGridTemplateColumn Header="İlerleme" Width="125">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="8" Margin="4,0" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Çıktı" Binding="{Binding OutputPath}" Width="2*" IsReadOnly="True" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+
+                        <Border Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Toplu Çeviri Ayarları" FontSize="16" FontWeight="Bold" Margin="0,0,0,12" />
+
+                                    <TextBlock Text="Ana Motor" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="PrimaryEngineCombo" DisplayMemberPath="DisplayName" SelectedValuePath="Key" Margin="0,0,0,12" />
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Kaynak Dil" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,4" />
+                                            <ComboBox x:Name="SourceLangCombo" DisplayMemberPath="Display" SelectedValuePath="Code" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Hedef Dil" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,4" />
+                                            <ComboBox x:Name="TargetLangCombo" DisplayMemberPath="Display" SelectedValuePath="Code" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <CheckBox x:Name="DualStageCheck" Content="Çift Aşamalı Zincir (JA → EN → TR)" Margin="0,4,0,8" Checked="DualStageCheck_Changed" Unchecked="DualStageCheck_Changed" />
+                                    <Border x:Name="DualStagePanel" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12" Visibility="Collapsed">
+                                        <StackPanel>
+                                            <TextBlock Text="Ara Dil (Pivot)" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3" />
+                                            <ComboBox x:Name="PivotLangCombo" DisplayMemberPath="Display" SelectedValuePath="Code" Margin="0,0,0,8" />
+                                            <TextBlock Text="1. Aşama Motoru" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3" />
+                                            <ComboBox x:Name="Stage1EngineCombo" DisplayMemberPath="DisplayName" SelectedValuePath="Key" Margin="0,0,0,8" />
+                                            <TextBlock Text="2. Aşama Motoru" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3" />
+                                            <ComboBox x:Name="Stage2EngineCombo" DisplayMemberPath="DisplayName" SelectedValuePath="Key" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="PDF Yerleşim Tekniği" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="BatchPdfLayoutModeCombo" DisplayMemberPath="Display" SelectedValuePath="Key" Margin="0,0,0,10" SelectionChanged="BatchPdfLayoutModeCombo_Changed" />
+
+                                    <CheckBox x:Name="BilingualPdfCheck" Content="Çift Dilli (Bilingual) PDF Üret" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="TypographyFitCheck" Content="Kutu İçi Tipografi Sığdırma (Koordinat Modu)" IsChecked="True" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="UseGlossaryCheck" Content="Terim Sözlüğü Kilidi (Glossary)" IsChecked="True" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="UseTmCheck" Content="SQLite Çeviri Belleği (TM)" IsChecked="True" Margin="0,0,0,16" />
+
+                                    <Button x:Name="StartBatchButton" Content="Kuyruğu Çevirmeye Başla" Style="{StaticResource GradientButton}" Height="40" FontSize="13.5" Click="StartBatchButton_Click" Margin="0,0,0,8" />
+                                    <Button x:Name="CancelBatchButton" Content="Durdur" Height="34" IsEnabled="False" Click="CancelBatchButton_Click" Margin="0,0,0,12" />
+
+                                    <ProgressBar x:Name="OverallProgressBar" Height="8" Maximum="100" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="OverallStatusText" Text="Desteklenenler: PDF, DOCX, PPTX, XLSX, ASS, SSA, SRT, VTT, TXT, MD" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- ==================== VIEW 2B: UNIVERSAL X-TO-X CONVERTER & COMPRESSION ==================== -->
+                    <Grid x:Name="ConverterView" Visibility="Collapsed" Margin="18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.3*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Card: Context-Aware Format Selection -->
+                        <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="20">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Akıllı Format Dönüştürücü (X → X)" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <TextBlock Text="Yalnızca kaynak dosya türüyle mantıksal olarak uyumlu hedef formatlar önerilir (ör. PDF için Word/EPUB/HTML, altyazı için SRT/VTT/ASS)."
+                                               FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,16" />
+
+                                    <TextBlock Text="Kaynak Dosya" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,6" />
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0" x:Name="ConvertSourcePathBox" IsReadOnly="True" />
+                                        <Button Grid.Column="2" Content="Dosya Seç..." Click="BrowseConvertSource_Click" />
+                                        <Button Grid.Column="4" x:Name="UseActiveDocForConvertBtn" Content="Aktif Belgeyi Kullan" Click="UseActiveDocForConvert_Click" ToolTip="Editörde açık ve çevrilmiş olan projeyi doğrudan dönüştür" />
+                                    </Grid>
+
+                                    <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,16">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" x:Name="ConvertSourceFamilyText" Text="Kaynak türü: Henüz dosya seçilmedi" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" x:Name="ConvertSourceSizeText" Text="" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBlock Text="Uyumlu Hedef Format" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="ConvertTargetFormatCombo" DisplayMemberPath="DisplayName" SelectedValuePath="Extension" Margin="0,0,0,18" />
+
+                                    <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                        <StackPanel>
+                                            <TextBlock Text="Desteklenen Dönüşüm Aileleri (Saf C# — Ek Program Gerektirmez)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                            <TextBlock Text="• Belge / Kitap:  PDF, DOCX, EPUB 3, HTML5, Markdown, TXT, .bdoc → DOCX / EPUB / PDF / HTML / MD / TXT" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <TextBlock Text="• Altyazı:  ASS, SSA, SRT, VTT ↔ SRT / VTT / ASS / TXT (zaman kodları korunur)" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <TextBlock Text="• Tablo / Veri:  XLSX, CSV, TSV ↔ XLSX / CSV / TSV / HTML Tablo" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <TextBlock Text="• Sunum:  PPTX → PDF / DOCX / HTML / MD / TXT" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Right Card: Optional Size Reduction & Compression + Convert Action -->
+                        <Border Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="20">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Boyut Küçültme &amp; Sıkıştırma" FontSize="16" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <TextBlock Text="İsteğe bağlıdır. Kapalı bırakıldığında dosyalar orijinal kayıpsız görselleriyle dışa aktarılır."
+                                               FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,14" />
+
+                                    <CheckBox x:Name="ExportCompressionCheck" Content="Boyut küçültme ve sıkıştırma uygula" IsChecked="False" FontWeight="SemiBold" Margin="0,0,0,12" Checked="ExportCompressionCheck_Changed" Unchecked="ExportCompressionCheck_Changed" />
+
+                                    <Border x:Name="CompressionOptionsPanel" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,16" Visibility="Collapsed">
+                                        <StackPanel>
+                                            <TextBlock Text="Sıkıştırma Profili" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,5" />
+                                            <ComboBox x:Name="CompressionPresetCombo" DisplayMemberPath="Display" SelectedValuePath="Key" Margin="0,0,0,10" SelectionChanged="CompressionPresetCombo_Changed" />
+                                            <CheckBox x:Name="ConvertPngToJpegCheck" Content="PNG görsellerini JPG'ye dönüştür (PDF / DOCX / EPUB)" IsChecked="True" FontSize="11.5" Checked="CompressionOptionDetail_Changed" Unchecked="CompressionOptionDetail_Changed" />
+                                            <TextBlock Text="PDF akışları en iyi Flate sıkıştırmasıyla yazılır; şeffaf PNG'ler beyaz zeminle temiz JPG'ye çevrilir."
+                                                       FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Button x:Name="RunConvertButton" Content="Dönüştür ve Kaydet" Style="{StaticResource GradientButton}" Height="42" FontSize="13.5" Click="RunConvertButton_Click" Margin="0,0,0,14" />
+
+                                    <Border x:Name="ConvertResultCard" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource StatusGreen}" BorderThickness="1" CornerRadius="10" Padding="14,12" Visibility="Collapsed">
+                                        <StackPanel>
+                                            <TextBlock Text="Dönüşüm Tamamlandı" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource StatusGreen}" Margin="0,0,0,4" />
+                                            <TextBlock x:Name="ConvertResultStatsText" Text="" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="Dosyayı Aç" Style="{StaticResource GradientButton}" Padding="12,5" FontSize="11.5" Click="OpenLastConvertedFile_Click" Margin="0,0,8,0" />
+                                                <Button Content="Klasörü Aç" Padding="10,5" FontSize="11.5" Click="OpenExportsButton_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- ==================== VIEW 3: ASSET & IMAGE EXTRACTOR GALLERY ==================== -->
+                    <Grid x:Name="AssetsView" Visibility="Collapsed" Margin="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="PDF Varlık ve Görsel Ayıklayıcı" FontSize="16" FontWeight="Bold" Margin="0,0,14,0" />
+                                    <TextBlock x:Name="AssetsCountLabel" Text="0 varlık" Foreground="{DynamicResource AccentSecondary}" FontSize="12.5" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button Content="Tüm Varlıkları Klasöre Çıkart" Style="{StaticResource GradientButton}" DockPanel.Dock="Right" Click="ExportAllAssets_Click" />
+                            </DockPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding ExtractedAssets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="210" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,12,12">
+                                            <StackPanel>
+                                                <Border Background="{DynamicResource BgInput}" CornerRadius="7" Height="130" Padding="6" Margin="0,0,0,8">
+                                                    <Image Source="{Binding PreviewImage}" Stretch="Uniform" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock Text="{Binding Dimensions}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Text="{Binding PagesLabel}" FontSize="11" Foreground="{DynamicResource AccentSecondary}" Margin="0,2,0,8" />
+                                                <Button Content="{Binding ExportPngLabel}" Padding="8,4" FontSize="11.5" Tag="{Binding Asset}" Click="ExportSingleGalleryAsset_Click" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ==================== VIEW 4: SPACIOUS CARD-BASED SETUP & MODEL HUB ==================== -->
+                    <Grid x:Name="SetupView" Visibility="Collapsed" Margin="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Shared External Models Directory Card -->
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Paylaşılan Model Klasörü (Örn. BabilGemV5Lite\models):" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextSecondary}" />
+                                <TextBox Grid.Column="1" x:Name="ExternalModelsDirBox" Margin="0,0,8,0" />
+                                <Button Grid.Column="2" Content="Gözat..." Click="BrowseExternalModels_Click" Margin="0,0,8,0" />
+                                <Button Grid.Column="3" Content="Durumu Yenile" Click="RefreshComponentsButton_Click" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Category Filter Pills -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="9" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,14">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="FilterAllComp" GroupName="CompFilter" Style="{StaticResource SegmentPillRadio}" Content="Tümü" IsChecked="True" Tag="all" Click="ComponentFilter_Click" />
+                                <RadioButton GroupName="CompFilter" Style="{StaticResource SegmentPillRadio}" Content="Çalışma Zamanları (Runtime)" Tag="Runtime" Click="ComponentFilter_Click" />
+                                <RadioButton GroupName="CompFilter" Style="{StaticResource SegmentPillRadio}" Content="OCR &amp; Inpaint Modelleri" Tag="Vision" Click="ComponentFilter_Click" />
+                                <RadioButton GroupName="CompFilter" Style="{StaticResource SegmentPillRadio}" Content="Yerel LLM (GGUF)" Tag="LLM" Click="ComponentFilter_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Spacious Card List -->
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <ItemsControl ItemsSource="{Binding FilteredComponentRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Title + Badges -->
+                                                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,4">
+                                                    <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    <Border Background="{DynamicResource BgElevated}" CornerRadius="5" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Category}" FontSize="11" Foreground="{DynamicResource AccentSecondary}" FontWeight="SemiBold" />
+                                                    </Border>
+                                                    <Border Background="{DynamicResource BgInput}" CornerRadius="5" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding SizeLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                                                    </Border>
+                                                    <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource StatusAmber}" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </StackPanel>
+
+                                                <!-- Action Button -->
+                                                <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Content="{Binding InstallButtonLabel}" Style="{StaticResource GradientButton}"
+                                                        Padding="18,8" FontSize="12.5" VerticalAlignment="Center" Click="DownloadComponentButton_Click" Tag="{Binding}" />
+
+                                                <!-- Description + Full Source URL -->
+                                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,2,14,0">
+                                                    <TextBlock Text="{Binding Description}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                    <TextBlock Text="{Binding SourceUrl}" FontSize="11" Foreground="{DynamicResource TextMuted}" FontFamily="Consolas" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceUrl}" />
+                                                </StackPanel>
+
+                                                <!-- Progress & Telemetry Bar -->
+                                                <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,10,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ProgressBar Grid.Column="0" Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="6" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0">
+                                                        <TextBlock Text="{Binding SpeedText}" FontSize="11" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,10,0" />
+                                                        <TextBlock Text="{Binding EtaText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ==================== VIEW 5: GLOSSARY, THEMES & SETTINGS ==================== -->
+                    <Grid x:Name="SettingsView" Visibility="Collapsed" Margin="18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Terim Sözlüğü Kilidi (Glossary)" FontSize="16" FontWeight="Bold" Margin="0,0,0,12" />
+                                <Grid Grid.Row="1" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" x:Name="GlossarySourceBox" ToolTip="Kaynak terim" />
+                                    <TextBox Grid.Column="2" x:Name="GlossaryTargetBox" ToolTip="Hedef karşılık" />
+                                    <Button Grid.Column="4" Content="Ekle" Style="{StaticResource GradientButton}" Click="AddGlossaryButton_Click" />
+                                    <Button Grid.Column="6" Content="Sil" Click="DeleteGlossaryButton_Click" />
+                                </Grid>
+                                <DataGrid Grid.Row="2" x:Name="GlossaryGrid" ItemsSource="{Binding GlossaryItems}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Kaynak Terim" Binding="{Binding SourceTerm}" Width="*" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Kilitli Hedef Terim" Binding="{Binding TargetTerm}" Width="*" IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Tema ve Görünüm" FontSize="15.5" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <WrapPanel Margin="0,0,0,14">
+                                        <Button Content="Aurora Obsidian" Tag="babil_aurora" Click="SelectThemePreset_Click" Margin="0,0,8,6" />
+                                        <Button Content="Midnight OLED" Tag="midnight_oled" Click="SelectThemePreset_Click" Margin="0,0,8,6" />
+                                        <Button Content="Emerald Studio" Tag="emerald_slate" Click="SelectThemePreset_Click" Margin="0,0,8,6" />
+                                        <Button Content="Nordic Light" Tag="nordic_light" Click="SelectThemePreset_Click" Margin="0,0,8,6" />
+                                    </WrapPanel>
+
+                                    <TextBlock Text="Arayüz Dili (UI Language)" FontSize="14.5" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0" x:Name="UiLanguageCombo" DisplayMemberPath="Display" SelectedValuePath="Key" SelectionChanged="UiLanguageCombo_Changed" />
+                                        <Button Grid.Column="2" x:Name="RetranslateUiBtn" Content="Yeniden Çevir" Click="RetranslateUiButton_Click" ToolTip="Seçili arayüz dilini aktif çeviri motoruyla yeniden çevir" />
+                                    </Grid>
+                                    <TextBlock x:Name="MachineTranslationNoticeText"
+                                               Text="Built-in machine translation may not be 100% accurate."
+                                               FontSize="10.5" Foreground="{DynamicResource TextMuted}" Opacity="0.78"
+                                               TextWrapping="Wrap" Margin="2,0,0,14" Visibility="Collapsed" />
+
+                                    <TextBlock Text="Tarayıcı CDP (GoogleTranslate.js / YandexTranslate.js)" FontSize="14.5" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <ComboBox x:Name="BrowserPrefCombo" DisplayMemberPath="Display" SelectedValuePath="Key" Margin="0,0,0,8" />
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0" x:Name="CustomBrowserPathBox" ToolTip="Özel chrome.exe veya msedge.exe yolu" />
+                                        <Button Grid.Column="2" Content="Seç..." Click="BrowseCustomBrowser_Click" />
+                                    </Grid>
+                                    <CheckBox x:Name="BrowserDaemonCheck" Content="Offscreen Daemon Modu (Non-Headless, Odak Çalmaz)" IsChecked="True" Margin="0,0,0,14" />
+
+                                    <TextBlock Text="Yerel LLM (Vulkan llama-server.exe)" FontSize="14.5" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0" x:Name="LocalModelCombo" />
+                                        <Button Grid.Column="2" Content="Yenile" Click="RefreshLocalModelsButton_Click" />
+                                    </Grid>
+
+                                    <WrapPanel Margin="0,0,0,10">
+                                        <Button Content="Ayarları Kaydet" Style="{StaticResource GradientButton}" Click="SaveSettingsButton_Click" Margin="0,0,8,6" />
+                                        <Button Content="SQLite Oturum Yedeği Al" Click="BackupSessionDb_Click" Margin="0,0,8,6" />
+                                        <Button Content="Çeviri DB Temizle" Click="ClearTranslationDb_Click" Margin="0,0,8,6" />
+                                        <Button Content="Motor / VRAM Boşalt" Click="UnloadEnginesButton_Click" Margin="0,0,8,6" />
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TmDbStatsLabel" Text="Çeviri Veritabanı: 0 kayıt" FontSize="11.5" Foreground="{DynamicResource AccentSecondary}" Margin="0,0,0,12" />
+
+                                    <TextBlock Text="Taşınabilir Sandbox (AppData'ya 0 Byte)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,6" />
+                                    <TextBox x:Name="SandboxPathsBox" IsReadOnly="True" AcceptsReturn="True" Height="105" FontFamily="Consolas" FontSize="11" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- ==================== VIEW 6: LIVE CONSOLE & QUICK TEST ==================== -->
+                    <Grid x:Name="ConsoleView" Visibility="Collapsed" Margin="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="195" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                                    <TextBlock Text="Hızlı Canlı Motor Testi" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                                    <Button x:Name="QuickTestButton" Content="Canlı Test Et" Style="{StaticResource GradientButton}" Padding="16,5" DockPanel.Dock="Right" Click="QuickTestButton_Click" />
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" x:Name="QuickInputBox" AcceptsReturn="True" TextWrapping="Wrap"
+                                             Text="The escalator I'm dashing down is quite lengthy, and it stretches deep into the underground." />
+                                    <TextBox Grid.Column="2" x:Name="QuickOutputBox" AcceptsReturn="True" TextWrapping="Wrap" IsReadOnly="True" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                                    <TextBlock Text="Canlı Sistem Konsolu" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                                    <Button Content="Temizle" DockPanel.Dock="Right" Padding="12,4" Click="ClearLogsButton_Click" />
+                                </DockPanel>
+                                <TextBox Grid.Row="1" x:Name="ConsoleTextBox" IsReadOnly="True" AcceptsReturn="True"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- ==================== STATUS BAR ==================== -->
+            <Border x:Name="StatusBarBorder" Grid.Row="2" Height="28" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="12,0">
+                <DockPanel LastChildFill="False">
+                    <TextBlock x:Name="FooterStatusText" Text="BabilGemLN Hazır" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                    <TextBlock x:Name="BrowserStatusBadge" Text="" FontSize="11" Foreground="{DynamicResource StatusGreen}" VerticalAlignment="Center" DockPanel.Dock="Right" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
