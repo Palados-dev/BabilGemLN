@@ -113,7 +113,20 @@ tests/
 
 ## License & Third-Party Notices
 
-- Project license: [MIT License](./LICENSE)
-- Third-party library, optional runtime, and model licenses: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)
+BabilGemLN source code is licensed under the [MIT License](./LICENSE). Full attributions are listed in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 
-Bundled NuGet packages: **SkiaSharp** (MIT), **PdfPig** (Apache-2.0), **PdfSharpCore** (MIT), **DocumentFormat.OpenXml** (MIT), **Microsoft.Data.Sqlite** (MIT / SQLite Public Domain), and **GTranslate** (MIT) on top of **.NET 8 / WPF** (MIT).
+### Bundled Libraries (Included in Builds)
+- [.NET 8 Runtime & WPF](https://github.com/dotnet/runtime) — MIT
+- [SkiaSharp](https://github.com/mono/SkiaSharp) (`2.88.8`) — MIT
+- [PdfPig](https://github.com/UglyToad/PdfPig) (`0.1.9`) — Apache-2.0
+- [PdfSharpCore](https://github.com/ststeiger/PdfSharpCore) (`1.3.65`) — MIT
+- [DocumentFormat.OpenXml](https://github.com/dotnet/Open-XML-SDK) (`3.1.1`) — MIT
+- [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (`8.0.10`) — MIT ([SQLite](https://www.sqlite.org/copyright.html): Public Domain)
+- [GTranslate](https://github.com/d4n3436/GTranslate) (`2.3.1`) — MIT
+
+### Optional On-Demand Runtimes & AI Models (Not Distributed)
+Optional runtimes and model weights are **not** included in this repository or in release archives. If a user chooses to download them inside the application, each component remains governed by its own upstream license/terms:
+- **Runtimes:** [PDFium](https://github.com/bblanchon/pdfium-binaries) (Apache-2.0 / BSD-3-Clause), [Node.js](https://nodejs.org) (MIT), [puppeteer-core](https://github.com/puppeteer/puppeteer) (Apache-2.0), [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [LibreOffice Portable](https://www.libreoffice.org) (MPL-2.0).
+- **AI Models:** [PaddleOCR / PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) (Apache-2.0), [AOT-GAN](https://github.com/researchmm/AOT-GAN-for-Inpainting) (MIT), [LaMa](https://github.com/advimman/lama) (Apache-2.0), [Tencent HY-MT3](https://huggingface.co/tencent) (Tencent HY-MT License), [Google Gemma 4](https://ai.google.dev/gemma/terms) (Gemma Terms of Use), [PLaMo 3 Translate](https://huggingface.co/pfnet) (PLaMo Community License).
+
+> **Disclaimer:** BabilGemLN is an independent open-source project and is not affiliated with Google, Microsoft, Tencent, Preferred Networks, or Yandex. Users are responsible for complying with the terms of service and license agreements of any external translation services or third-party AI models they choose to use.
